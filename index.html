@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dallas Stars Games Calendar</title>
+<style>
+  :root { --green: #006847; --ink: #1d2327; --muted: #5f6b73; --bg: #f4f6f5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 520px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; color: var(--green); }
+  p.sub { margin: 0 0 24px; color: var(--muted); }
+  a.btn, button.btn { display: block; width: 100%; padding: 16px; margin: 0 0 12px; border-radius: 12px; border: 0;
+    font: 600 1.05rem system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+  .primary { background: var(--green); color: #fff; }
+  .secondary { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px #cfd6d3; }
+  .hint { font-size: .9rem; color: var(--muted); margin: -4px 0 16px; }
+  h2 { font-size: 1.05rem; margin: 32px 0 8px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { background: #fff; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 12px; }
+  li span:last-child { color: var(--muted); white-space: nowrap; }
+  footer { margin-top: 32px; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dallas Stars Games</h1>
+  <p class="sub">Every game on your calendar with start time, opponent, arena and TV channel. Updates automatically if the schedule changes.</p>
+
+  <a class="btn primary" id="google">Add to Google Calendar (Android / Gmail)</a>
+  <p class="hint">On a phone, if it opens Google Calendar in the browser, tap Add. You may need to open the browser menu and choose "Desktop site" first.</p>
+
+  <a class="btn primary" id="apple">Add to iPhone / Apple Calendar</a>
+  <p class="hint">Tap Subscribe, then Add.</p>
+
+  <a class="btn secondary" id="outlook">Add to Outlook</a>
+  <button class="btn secondary" id="copy">Copy calendar link</button>
+
+  <h2>Next games</h2>
+  <ul id="next"><li><span>Loading...</span></li></ul>
+
+  <footer>Unofficial. Not affiliated with the NHL or the Dallas Stars. Times show in your own time zone.</footer>
+</main>
+<script>
+  // Feed lives next to this page, so the links work wherever the page is hosted
+  const feed = new URL("stars.ics", location.href);
+  const hostPath = feed.host + feed.pathname;
+  document.getElementById("google").href =
+    "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent("webcal://" + hostPath);
+  document.getElementById("apple").href = "webcal://" + hostPath;
+  document.getElementById("outlook").href =
+    "https://outlook.live.com/calendar/0/addfromweb?name=" + encodeURIComponent("Dallas Stars Games") +
+    "&url=" + encodeURIComponent(feed.href);
+  document.getElementById("copy").onclick = async (e) => {
+    await navigator.clipboard.writeText(feed.href);
+    e.target.textContent = "Link copied";
+  };
+
+  // Show the next 5 games by reading the .ics feed
+  fetch(feed).then(r => r.text()).then(text => {
+    const unfolded = text.replace(/\r?\n[ \t]/g, "");
+    const games = [...unfolded.matchAll(/BEGIN:VEVENT([\s\S]*?)END:VEVENT/g)].map(m => {
+      const get = k => (m[1].match(new RegExp("^" + k + "[^:]*:(.*)$", "m")) || [])[1] || "";
+      const s = get("DTSTART");
+      const d = s.length > 8
+        ? new Date(Date.UTC(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8), +s.slice(9,11), +s.slice(11,13)))
+        : new Date(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8));
+      return { title: get("SUMMARY").replace(/\\/g, ""), date: d, allDay: s.length <= 8 };
+    }).filter(g => g.date > Date.now() - 3 * 3600e3).sort((a, b) => a.date - b.date).slice(0, 5);
+    document.getElementById("next").innerHTML = games.map(g =>
+      `<li><span>${g.title}</span><span>${g.date.toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"})}${
+        g.allDay ? " (time TBD)" : ", " + g.date.toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"})}</span></li>`
+    ).join("") || "<li><span>No upcoming games</span></li>";
+  }).catch(() => { document.getElementById("next").innerHTML = "<li><span>Could not load schedule</span></li>"; });
+</script>
+</body>
+</html>

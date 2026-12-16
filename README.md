@@ -4,7 +4,12 @@ An unofficial, free calendar of Dallas Stars regular-season and playoff games (d
 
 Not affiliated with the NHL or the Dallas Stars.
 
-## Subscribe (recommended, stays up to date)
+## Easiest: share this page
+
+Send family this link: https://bradbkai.github.io/stars-calendar-bk/
+They tap "Add to Google Calendar" or "Add to iPhone / Apple Calendar" and confirm.
+
+## Subscribe manually (stays up to date)
 
 Calendar link: `https://bradbkai.github.io/stars-calendar-bk/stars.ics`
 
