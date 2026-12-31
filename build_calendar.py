@@ -1,9 +1,11 @@
 """Build a Dallas Stars schedule calendar (.ics) from the NHL public schedule feed.
 
 Standard library only, so it runs anywhere (including GitHub Actions) with no installs.
-Usage: python build_calendar.py [output_path]
+Usage: python build_calendar.py [output_path] [--force]
+The file is only rewritten when the schedule changed; --force rewrites it anyway.
 """
 import json
+import re
 import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -103,9 +105,38 @@ def build_calendar(games):
     return "\r\n".join(fold(l) for l in lines) + "\r\n"
 
 
-if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "stars.ics"
-    games = fetch_games()
+def without_stamps(text):
+    # DTSTAMP changes on every build, so leave it out when comparing calendars
+    return re.sub(r"^DTSTAMP:.*\n", "", text, flags=re.M)
+
+
+def read_existing(path):
+    try:
+        with open(path, encoding="utf-8", newline="") as f:
+            return f.read()
+    except FileNotFoundError:
+        return ""
+
+
+def main(args):
+    force = "--force" in args
+    paths = [a for a in args if a != "--force"]
+    out = paths[0] if paths else "stars.ics"
+
+    games = [g for g in fetch_games() if g["gameType"] in GAME_TYPES]
+    if not games:
+        # Feed outage, or next season isn't published yet: never wipe subscribers' calendars
+        print(f"::warning::NHL feed returned no games, kept the existing {out}")
+        return
+
+    calendar = build_calendar(games)
+    if not force and without_stamps(calendar) == without_stamps(read_existing(out)):
+        print(f"No schedule changes ({len(games)} games)")
+        return
     with open(out, "w", encoding="utf-8", newline="") as f:
-        f.write(build_calendar(games))
-    print(f"Wrote {out} with {sum(g['gameType'] in GAME_TYPES for g in games)} games")
+        f.write(calendar)
+    print(f"Wrote {out} with {len(games)} games")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

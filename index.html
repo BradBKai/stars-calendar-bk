@@ -66,11 +66,13 @@
       const d = s.length > 8
         ? new Date(Date.UTC(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8), +s.slice(9,11), +s.slice(11,13)))
         : new Date(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8));
-      return { title: get("SUMMARY").replace(/\\/g, ""), date: d, allDay: s.length <= 8 };
-    }).filter(g => g.date > Date.now() - 3 * 3600e3).sort((a, b) => a.date - b.date).slice(0, 5);
+      return { title: get("SUMMARY").replace(/\\/g, ""), date: d, allDay: s.length <= 8,
+        off: get("STATUS") === "CANCELLED" };
+      // Keep a game listed until it ends: 3 hours after the start, or all day if the time isn't set
+    }).filter(g => +g.date + (g.allDay ? 24 : 3) * 3600e3 > Date.now()).sort((a, b) => a.date - b.date).slice(0, 5);
     document.getElementById("next").innerHTML = games.map(g =>
       `<li><span>${g.title}</span><span>${g.date.toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"})}${
-        g.allDay ? " (time TBD)" : ", " + g.date.toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"})}</span></li>`
+        g.off ? " (postponed or cancelled)" : g.allDay ? " (time TBD)" : ", " + g.date.toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"})}</span></li>`
     ).join("") || "<li><span>No upcoming games</span></li>";
   }).catch(() => { document.getElementById("next").innerHTML = "<li><span>Could not load schedule</span></li>"; });
 </script>
