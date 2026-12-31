@@ -34,4 +34,4 @@ Download `stars.ics` and import it: Google Calendar on a computer > Settings > I
 
 ## How it works
 
-`build_calendar.py` (Python standard library only) reads the NHL feed and writes `stars.ics`. A GitHub Action runs it every morning and commits the file only when the schedule actually changed. GitHub Pages serves the file at the link above.
+`build_calendar.py` (Python standard library only) reads the NHL feed and writes `stars.ics`. A GitHub Action runs it every morning and commits the file when the schedule changed (or after 30 quiet days, so GitHub keeps the daily job switched on). It then asks GitHub Pages to republish the link above. If the feed returns no games, the existing calendar is kept.
